@@ -1,0 +1,106 @@
+{
+  "RT_GROUP_ICON": {
+    "APP": {
+      "0000": "app.png"
+    },
+    "TRAY_D00": {
+      "0000": [
+        "tray_d00_16.png",
+        "tray_d00_20.png",
+        "tray_d00_24.png",
+        "tray_d00_32.png"
+      ]
+    },
+    "TRAY_D01": {
+      "0000": [
+        "tray_d01_16.png",
+        "tray_d01_20.png",
+        "tray_d01_24.png",
+        "tray_d01_32.png"
+      ]
+    },
+    "TRAY_D10": {
+      "0000": [
+        "tray_d10_16.png",
+        "tray_d10_20.png",
+        "tray_d10_24.png",
+        "tray_d10_32.png"
+      ]
+    },
+    "TRAY_D11": {
+      "0000": [
+        "tray_d11_16.png",
+        "tray_d11_20.png",
+        "tray_d11_24.png",
+        "tray_d11_32.png"
+      ]
+    },
+    "TRAY_L00": {
+      "0000": [
+        "tray_l00_16.png",
+        "tray_l00_20.png",
+        "tray_l00_24.png",
+        "tray_l00_32.png"
+      ]
+    },
+    "TRAY_L01": {
+      "0000": [
+        "tray_l01_16.png",
+        "tray_l01_20.png",
+        "tray_l01_24.png",
+        "tray_l01_32.png"
+      ]
+    },
+    "TRAY_L10": {
+      "0000": [
+        "tray_l10_16.png",
+        "tray_l10_20.png",
+        "tray_l10_24.png",
+        "tray_l10_32.png"
+      ]
+    },
+    "TRAY_L11": {
+      "0000": [
+        "tray_l11_16.png",
+        "tray_l11_20.png",
+        "tray_l11_24.png",
+        "tray_l11_32.png"
+      ]
+    }
+  },
+  "RT_MANIFEST": {
+    "#1": {
+      "0409": {
+        "identity": {
+          "name": "tools",
+          "version": "1.3.0.0"
+        },
+        "description": "Tools",
+        "minimum-os": "win10",
+        "execution-level": "as invoker",
+        "dpi-awareness": "system",
+        "use-common-controls-v6": true
+      }
+    }
+  },
+  "RT_VERSION": {
+    "#1": {
+      "0000": {
+        "fixed": {
+          "file_version": "1.3.0.0",
+          "product_version": "1.3.0.0"
+        },
+        "info": {
+          "0409": {
+            "FileDescription": "Tools: keep awake and FlashAlert",
+            "ProductName": "Tools",
+            "ProductVersion": "1.3.0",
+            "FileVersion": "1.3.0",
+            "OriginalFilename": "tools.exe",
+            "LegalCopyright": "Copyright (c) 2026 David Pierron. MIT License."
+          }
+        }
+      }
+    }
+  }
+}
