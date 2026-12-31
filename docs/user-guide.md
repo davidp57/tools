@@ -92,7 +92,7 @@ To put a window in a zone:
 
 | Action | Result |
 |---|---|
-| Drag the window by its title bar to the left or right edge of a screen | The zone of that side turns blue. Release the button: the window fills the zone. |
+| Drag the window by its title bar to the left or right edge of a screen (or to the taskbar, if it is on that side) | The zone of that side turns blue. Release the button: the window fills the zone. |
 | During the move, click the right button | Both zones show; the zone under the pointer is darker. Release the left button: the window fills that zone. Click the right button again to hide the zones. |
 | Win+Left or Win+Right | The active window goes to the left or right zone of its screen. Again in the same direction: it goes to the other zone of the next screen. |
 

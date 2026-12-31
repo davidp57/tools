@@ -108,10 +108,11 @@ func Zone(work Rect, ratio int, side Side) Rect {
 }
 
 // At returns the zone to target for the pointer x during a window move.
-// screen is the full monitor, work its work area (without the taskbar). With
-// all (the secondary button was clicked), the zone under the pointer counts;
-// otherwise only an edge band of edge pixels on each side of the screen does.
-func At(screen, work Rect, ratio int, x int32, all bool, edge int32) Side {
+// work is the work area of the screen (without the taskbar). With all (the
+// secondary button was clicked), the zone under the pointer counts; otherwise
+// only a band of edge pixels on each side of the work area does, plus what is
+// beyond it: a taskbar on the left or right side of the screen.
+func At(work Rect, ratio int, x int32, all bool, edge int32) Side {
 	if all {
 		if x < split(work, ratio) {
 			return Left
@@ -119,9 +120,9 @@ func At(screen, work Rect, ratio int, x int32, all bool, edge int32) Side {
 		return Right
 	}
 	switch {
-	case x < screen.Left+edge:
+	case x < work.Left+edge:
 		return Left
-	case x >= screen.Right-edge:
+	case x >= work.Right-edge:
 		return Right
 	}
 	return None
