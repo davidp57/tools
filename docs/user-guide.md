@@ -157,6 +157,7 @@ The log is in English, whatever the display language.
 | Teams shows "Away" | Is keep awake on (filled icon)? Is the session locked? When the session is locked, Windows rejects simulated input. Is the pointer over a window that runs as administrator? |
 | The computer still goes to sleep | Check the power request in an administrator console: `powercfg /requests`, section `SYSTEM`, entry "Tools". A group policy can override it. |
 | A window does not snap | Windows that cannot be resized (dialog boxes) and windows that run as administrator are not snapped. Drag the window by its title bar, not by its border. |
+| A window does not snap with the mouse, but it can be resized | Some applications draw their own title bar and move their window themselves: Windows does not report the move, so Snap cannot see it. Use Win+Left and Win+Right for these windows. |
 | Win+Left does what Windows does | The active window cannot be resized, or "Snap unavailable" shows in the window: see `tools.log`. |
 | Windows still snaps to half the screen | Another tool may turn the Windows option on again. Check Settings > System > Multitasking. |
 | "is running" when you reinstall | Quit Tools from the icon menu, then run `install.ps1` again. |
