@@ -38,7 +38,7 @@ The window has the same commands, plus:
 
 - the time since keep awake started (hh:mm:ss);
 - the audio output device that FlashAlert listens to;
-- the list of Snap profiles, which you can change.
+- the list of Snap profiles, with **Add** and **Remove the profile**.
 
 Closing the window hides it. The features keep their state. To stop the tool, use
 **Quit** in the icon menu.
@@ -98,15 +98,17 @@ To put a window in a zone:
 
 Resizing a window by its border never snaps it.
 
-**Change of profile.** Select a profile in the icon menu (**Snap**) or in the window.
-The windows that Snap placed take the new zones at once. A window that you move or
-resize by hand afterwards is no longer followed. A minimized window keeps its size.
+**Change of profile.** Select a profile in the icon menu (**Snap**) or click it in the
+list of the window. The windows that Snap placed take the new zones at once. A window
+that you move or resize by hand afterwards is no longer followed. A minimized window
+keeps its size.
 
-**Profiles.** In the window, the box **Profiles (left %)** holds the list, for example
-`50, 60, 70`: whole numbers from 10 to 90, separated by commas. Click **Save**. The
-profiles and the current profile are saved for the next start
-(`HKCU\Software\Tools`). If the current profile is no longer in the list, the first
-one becomes current.
+**Profiles.** The window shows the list of profiles, sorted by ratio. To add one, type
+the width of the left zone in percent (a whole number from 10 to 90) in the box next to
+the list, then click **Add** or press Enter: the new profile becomes current. To remove
+one, select it in the list and click **Remove the profile**; the last profile cannot be
+removed. The profiles and the current profile are saved for the next start
+(`HKCU\Software\Tools`).
 
 **Windows snap.** While Tools runs, Tools turns off the Windows option that snaps a
 window dragged to a screen edge (it also maximizes a window dragged to the top edge).

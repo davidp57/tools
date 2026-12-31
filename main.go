@@ -96,8 +96,9 @@ const (
 	idFlashAlways = 103
 	idOpen        = 104
 	idQuit        = 105
-	idSnapProfile = 106
-	idSnapSave    = 107
+	idSnapList    = 106
+	idSnapAdd     = 107
+	idSnapRemove  = 108
 	// idSnapMenu is the first profile of the menu; the others follow.
 	idSnapMenu = 200
 
@@ -107,7 +108,7 @@ const (
 	idSnap  = 4
 
 	clientW = 420
-	clientH = 512
+	clientH = 552
 )
 
 const (
@@ -390,8 +391,10 @@ func (a *app) command(hwnd, id uintptr) {
 		a.refresh()
 	case idFlashTest:
 		a.startFlash(hwnd, "test")
-	case idSnapSave:
-		a.saveProfileList(hwnd)
+	case idSnapAdd:
+		a.addProfiles(hwnd)
+	case idSnapRemove:
+		a.removeProfile()
 	case idOpen:
 		showWindow(hwnd)
 	case idQuit:
@@ -448,8 +451,13 @@ func wndProc(hwnd, message, wParam, lParam uintptr) uintptr {
 	case wmCommand:
 		code, id := (wParam>>16)&0xFFFF, wParam&0xFFFF
 		switch {
-		case code == cbnSelChange && id == idSnapProfile:
+		case code == lbnSelChange && id == idSnapList:
 			a.selectProfile()
+		case id == idOK && lParam == 0:
+			// Enter adds the ratio typed in the edit box.
+			if focus, _, _ := pGetFocus.Call(); focus == a.sn.edit {
+				a.addProfiles(hwnd)
+			}
 		case code == bnClicked && lParam != 0:
 			a.command(hwnd, id)
 		}

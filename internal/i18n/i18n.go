@@ -32,10 +32,10 @@ type Text struct {
 	SnapUnavailable string
 	SnapInfo        string
 	SnapInfoFail    string // %s: log file name
-	Profile         string
-	Profiles        string
-	Save            string
-	ProfilesInvalid string
+	RatioCue        string
+	Add             string
+	Remove          string
+	RatioInvalid    string
 
 	// Notification icon: tooltip and menu.
 	TrayLine         string // %s: label, %s: state
@@ -78,10 +78,10 @@ var english = Text{
 	SnapUnavailable: "Snap unavailable",
 	SnapInfo:        "Drag a window to the left or right edge of the screen, or click the right button while you drag it. Win+Left and Win+Right also work.",
 	SnapInfoFail:    "Windows refused the window events: see %s next to tools.exe.",
-	Profile:         "Profile:",
-	Profiles:        "Profiles (left %):",
-	Save:            "Save",
-	ProfilesInvalid: "Profiles: whole numbers from 10 to 90, separated by commas.",
+	RatioCue:        "left %",
+	Add:             "Add",
+	Remove:          "Remove the profile",
+	RatioInvalid:    "Ratio: whole number from 10 to 90 (width of the left zone, in percent).",
 
 	TrayLine:         "%s: %s",
 	StateOn:          "on",
@@ -123,10 +123,10 @@ var french = Text{
 	SnapUnavailable: "Snap indisponible",
 	SnapInfo:        "Amenez une fenêtre au bord gauche ou droit de l'écran, ou cliquez du bouton droit pendant le déplacement. Win+Gauche et Win+Droite aussi.",
 	SnapInfoFail:    "Windows a refusé le suivi des fenêtres : voir %s à côté de tools.exe.",
-	Profile:         "Profil :",
-	Profiles:        "Profils (% à gauche) :",
-	Save:            "Enregistrer",
-	ProfilesInvalid: "Profils : nombres entiers de 10 à 90, séparés par des virgules.",
+	RatioCue:        "% à gauche",
+	Add:             "Ajouter",
+	Remove:          "Supprimer le profil",
+	RatioInvalid:    "Ratio : nombre entier de 10 à 90 (largeur de la zone gauche, en pourcentage).",
 
 	TrayLine:         "%s : %s",
 	StateOn:          "actif",

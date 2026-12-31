@@ -42,6 +42,7 @@ var (
 	pSendInput                    = user32.NewProc("SendInput")
 	pGetWindowTextW               = user32.NewProc("GetWindowTextW")
 	pGetWindowTextLengthW         = user32.NewProc("GetWindowTextLengthW")
+	pGetFocus                     = user32.NewProc("GetFocus")
 	pSetThreadDpiAwarenessContext = user32.NewProc("SetThreadDpiAwarenessContext")
 	pDwmGetWindowAttribute        = dwmapi.NewProc("DwmGetWindowAttribute")
 
@@ -106,18 +107,21 @@ const (
 	// selects a zone without the secondary button.
 	edgePixels = 2
 
-	registryKey     = `Software\Tools`
-	profilesValue   = "SnapProfiles"
-	ratioValue      = "SnapRatio"
-	cbAddString     = 0x0143
-	cbGetCurSel     = 0x0147
-	cbResetContent  = 0x014B
-	cbSetCurSel     = 0x014E
-	cbnSelChange    = 1
-	cbsDropDownList = 0x0003
-	wsVScroll       = 0x00200000
-	wsExClientEdge  = 0x00000200
-	esAutoHScroll   = 0x0080
+	registryKey         = `Software\Tools`
+	profilesValue       = "SnapProfiles"
+	ratioValue          = "SnapRatio"
+	lbAddString         = 0x0180
+	lbResetContent      = 0x0184
+	lbSetCurSel         = 0x0186
+	lbGetCurSel         = 0x0188
+	lbnSelChange        = 1
+	lbsNotify           = 0x0001
+	lbsNoIntegralHeight = 0x0100
+	wsVScroll           = 0x00200000
+	wsExClientEdge      = 0x00000200
+	esNumber            = 0x2000
+	emSetCueBanner      = 0x1501
+	idOK                = 1 // Enter in the window, through IsDialogMessage
 )
 
 // placement is a window that Tools put in a zone.
@@ -142,7 +146,7 @@ type snapState struct {
 	targetMon uintptr
 	zones     *overlay.Zones
 
-	status, detail, combo, edit uintptr
+	status, detail, list, edit uintptr
 }
 
 type monitorInfo struct {
@@ -599,23 +603,25 @@ func (a *app) saveProfiles() {
 func (a *app) createSnapControls(hwnd uintptr, child func(class string, style uintptr, x, y, w, h int, id uintptr, font uintptr) uintptr) {
 	a.sn.status = child("STATIC", 0, 20, 332, 380, 22, 0, a.boldFont)
 	a.sn.detail = child("STATIC", 0, 20, 358, 380, 64, 0, a.font)
-	setText(child("STATIC", 0, 20, 432, 150, 22, 0, a.font), a.t.Profile)
-	a.sn.combo = child("COMBOBOX", wsTabStop|wsVScroll|cbsDropDownList, 175, 428, 120, 200, idSnapProfile, a.font)
-	setText(child("STATIC", 0, 20, 470, 150, 22, 0, a.font), a.t.Profiles)
-	a.sn.edit, _, _ = pCreateWindowExW.Call(wsExClientEdge, ptr("EDIT"), 0, wsChild|wsVisible|wsTabStop|esAutoHScroll,
-		a.scale(175), a.scale(466), a.scale(120), a.scale(26), hwnd, 0, a.instance, 0)
+	a.sn.list, _, _ = pCreateWindowExW.Call(wsExClientEdge, ptr("LISTBOX"), 0,
+		wsChild|wsVisible|wsTabStop|wsVScroll|lbsNotify|lbsNoIntegralHeight,
+		a.scale(20), a.scale(432), a.scale(150), a.scale(100), hwnd, idSnapList, a.instance, 0)
+	pSendMessageW.Call(a.sn.list, wmSetFont, a.font, 1)
+	a.sn.edit, _, _ = pCreateWindowExW.Call(wsExClientEdge, ptr("EDIT"), 0, wsChild|wsVisible|wsTabStop|esNumber,
+		a.scale(185), a.scale(434), a.scale(90), a.scale(26), hwnd, 0, a.instance, 0)
 	pSendMessageW.Call(a.sn.edit, wmSetFont, a.font, 1)
-	setText(child("BUTTON", wsTabStop, 305, 464, 95, 30, idSnapSave, a.font), a.t.Save)
+	pSendMessageW.Call(a.sn.edit, emSetCueBanner, 0, ptr(a.t.RatioCue))
+	setText(child("BUTTON", wsTabStop, 285, 432, 115, 30, idSnapAdd, a.font), a.t.Add)
+	setText(child("BUTTON", wsTabStop, 185, 472, 215, 30, idSnapRemove, a.font), a.t.Remove)
 	a.fillProfiles()
 }
 
-// fillProfiles writes the profiles in the list and in the edit box.
+// fillProfiles writes the profiles in the list.
 func (a *app) fillProfiles() {
-	pSendMessageW.Call(a.sn.combo, cbResetContent, 0, 0)
+	pSendMessageW.Call(a.sn.list, lbResetContent, 0, 0)
 	for _, p := range a.sn.profiles {
-		pSendMessageW.Call(a.sn.combo, cbAddString, 0, ptr(snap.Label(p)))
+		pSendMessageW.Call(a.sn.list, lbAddString, 0, ptr(snap.Label(p)))
 	}
-	setText(a.sn.edit, snap.FormatProfiles(a.sn.profiles))
 }
 
 func (a *app) refreshSnap() {
@@ -626,32 +632,53 @@ func (a *app) refreshSnap() {
 		setText(a.sn.status, fmt.Sprintf(a.t.SnapOn, snap.Label(a.sn.ratio)))
 		setText(a.sn.detail, a.t.SnapInfo)
 	}
-	pSendMessageW.Call(a.sn.combo, cbSetCurSel, uintptr(slices.Index(a.sn.profiles, a.sn.ratio)), 0)
+	pSendMessageW.Call(a.sn.list, lbSetCurSel, uintptr(slices.Index(a.sn.profiles, a.sn.ratio)), 0)
 }
 
+// selectProfile makes the profile selected in the list the current one.
 func (a *app) selectProfile() {
-	i, _, _ := pSendMessageW.Call(a.sn.combo, cbGetCurSel, 0, 0)
-	if int(i) >= 0 && int(i) < len(a.sn.profiles) {
+	i, _, _ := pSendMessageW.Call(a.sn.list, lbGetCurSel, 0, 0)
+	if int(i) >= 0 && int(i) < len(a.sn.profiles) && a.sn.profiles[i] != a.sn.ratio {
 		a.setProfile(a.sn.profiles[i])
 	}
 }
 
-// saveProfileList reads the edit box. The current profile stays selected if
-// it is still in the list; otherwise the first profile is.
-func (a *app) saveProfileList(hwnd uintptr) {
+// addProfiles adds the ratios typed in the edit box to the profiles and makes
+// the first one current.
+func (a *app) addProfiles(hwnd uintptr) {
 	n, _, _ := pGetWindowTextLengthW.Call(a.sn.edit)
 	buf := make([]uint16, n+1)
 	pGetWindowTextW.Call(a.sn.edit, uintptr(unsafe.Pointer(&buf[0])), n+1)
-	profiles, err := snap.ParseProfiles(windows.UTF16ToString(buf))
+	added, err := snap.ParseProfiles(windows.UTF16ToString(buf))
 	if err != nil {
-		showError(hwnd, a.t.ProfilesInvalid)
+		showError(hwnd, a.t.RatioInvalid)
 		return
 	}
-	a.sn.profiles = profiles
+	for _, p := range added {
+		if !slices.Contains(a.sn.profiles, p) {
+			a.sn.profiles = append(a.sn.profiles, p)
+		}
+	}
+	slices.Sort(a.sn.profiles)
+	setText(a.sn.edit, "")
 	a.fillProfiles()
+	a.setProfile(added[0])
+}
+
+// removeProfile removes the profile selected in the list; the last profile
+// stays. If it was the current profile, the next one in the list becomes it.
+func (a *app) removeProfile() {
+	i, _, _ := pSendMessageW.Call(a.sn.list, lbGetCurSel, 0, 0)
+	if int(i) < 0 || int(i) >= len(a.sn.profiles) || len(a.sn.profiles) == 1 {
+		return
+	}
+	removed := a.sn.profiles[i]
+	a.sn.profiles = slices.Delete(a.sn.profiles, int(i), int(i)+1)
+	a.fillProfiles()
+	a.log("profile removed " + snap.Label(removed))
 	ratio := a.sn.ratio
-	if !slices.Contains(profiles, ratio) {
-		ratio = profiles[0]
+	if ratio == removed {
+		ratio = a.sn.profiles[min(int(i), len(a.sn.profiles)-1)]
 	}
 	a.setProfile(ratio)
 }
