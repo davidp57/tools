@@ -1,5 +1,6 @@
-// Package overlay draws the flash: an orange frame on the edges of every
-// screen, above every window, that lets clicks through and never takes focus.
+// Package overlay draws windows above every other window, that let clicks
+// through and never take focus: the flash (an orange frame on the edges of
+// every screen) and the snap zones.
 package overlay
 
 import (

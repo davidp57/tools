@@ -18,6 +18,7 @@ import (
 	"github.com/davidp57/tools/internal/keeper"
 	"github.com/davidp57/tools/internal/overlay"
 	"github.com/davidp57/tools/internal/power"
+	"github.com/davidp57/tools/internal/snap"
 )
 
 var (
@@ -95,13 +96,18 @@ const (
 	idFlashAlways = 103
 	idOpen        = 104
 	idQuit        = 105
+	idSnapProfile = 106
+	idSnapSave    = 107
+	// idSnapMenu is the first profile of the menu; the others follow.
+	idSnapMenu = 200
 
 	idTimer = 1
 	idPoll  = 2
 	idBlink = 3
+	idSnap  = 4
 
 	clientW = 420
-	clientH = 332
+	clientH = 512
 )
 
 const (
@@ -162,6 +168,8 @@ type app struct {
 	trayAdded                bool
 	trayTip                  string
 	trayIcon                 string
+
+	sn snapState
 }
 
 var theApp *app
@@ -312,11 +320,14 @@ func (a *app) createControls(hwnd uintptr) {
 	a.pauseButton = child("BUTTON", wsTabStop, 20, 280, 130, 32, idFlashPause, a.font)
 	test := child("BUTTON", wsTabStop, 160, 280, 130, 32, idFlashTest, a.font)
 	setText(test, a.t.TestFlash)
+
+	a.createSnapControls(hwnd, child)
 }
 
 func (a *app) refresh() {
 	a.refreshKeeper()
 	a.refreshFlash()
+	a.refreshSnap()
 	a.updateTray()
 }
 
@@ -379,10 +390,16 @@ func (a *app) command(hwnd, id uintptr) {
 		a.refresh()
 	case idFlashTest:
 		a.startFlash(hwnd, "test")
+	case idSnapSave:
+		a.saveProfileList(hwnd)
 	case idOpen:
 		showWindow(hwnd)
 	case idQuit:
 		pDestroyWindow.Call(hwnd)
+	default:
+		if i := int(id) - idSnapMenu; i >= 0 && i < len(a.sn.profiles) {
+			a.setProfile(a.sn.profiles[i])
+		}
 	}
 }
 
@@ -407,6 +424,7 @@ func (a *app) release() {
 	}
 	a.closed = true
 	_ = a.k.Close()
+	a.restoreDock()
 	a.log("stop")
 }
 
@@ -421,15 +439,23 @@ func wndProc(hwnd, message, wParam, lParam uintptr) uintptr {
 	switch message {
 	case wmCreate:
 		a.hwnd = hwnd
+		a.startSnap()
 		a.createControls(hwnd)
 		a.startAlert(hwnd)
 		a.addTray(hwnd)
 		a.refresh()
 		return 0
 	case wmCommand:
-		if (wParam>>16)&0xFFFF == bnClicked && lParam != 0 {
-			a.command(hwnd, wParam&0xFFFF)
+		code, id := (wParam>>16)&0xFFFF, wParam&0xFFFF
+		switch {
+		case code == cbnSelChange && id == idSnapProfile:
+			a.selectProfile()
+		case code == bnClicked && lParam != 0:
+			a.command(hwnd, id)
 		}
+		return 0
+	case wmSnapKey:
+		a.snapKey(wParam, snap.Side(lParam))
 		return 0
 	case wmTray:
 		switch lParam & 0xFFFF {
@@ -450,6 +476,8 @@ func wndProc(hwnd, message, wParam, lParam uintptr) uintptr {
 			a.poll(hwnd)
 		case idBlink:
 			a.blink(hwnd)
+		case idSnap:
+			a.trackDrag()
 		}
 		return 0
 	case wmSettingChange:
@@ -472,6 +500,7 @@ func wndProc(hwnd, message, wParam, lParam uintptr) uintptr {
 	case wmDestroy:
 		pKillTimer.Call(hwnd, idTimer)
 		a.stopAlert(hwnd)
+		a.stopSnap()
 		a.removeTray(hwnd)
 		a.release()
 		pDeleteObject.Call(a.font)

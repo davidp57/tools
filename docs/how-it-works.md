@@ -10,12 +10,15 @@ and without third-party audio libraries.
 flowchart LR
     main[main.go<br>window, message loop] --> tray[tray.go<br>notification icon]
     main --> alert[alert.go<br>FlashAlert runtime]
+    main --> snapgo[snap.go<br>Snap runtime]
     main --> keeper[internal/keeper]
     keeper --> power[internal/power]
     keeper --> activity[internal/activity]
     alert --> audio[internal/audio]
     alert --> detector[internal/flashalert]
     alert --> overlay[internal/overlay]
+    snapgo --> rules[internal/snap]
+    snapgo --> overlay
     main --> i18n[internal/i18n]
 ```
 
@@ -24,23 +27,26 @@ flowchart LR
 | `main.go` | Win32 window, message loop, timers, single instance, commands |
 | `tray.go` | Notification icon, tooltip, popup menu, taskbar theme |
 | `alert.go` | FlashAlert runtime: polling, device refresh, flash, log file |
+| `snap.go` | Snap runtime: window events, mouse and keyboard hooks, placement, profiles |
 | `internal/keeper` | Keep-awake state and nudge rule; no Windows API (unit tested) |
 | `internal/power` | Windows power request (`PowerCreateRequest`) |
 | `internal/activity` | Session idle time and neutral simulated input |
 | `internal/flashalert` | Sound-start detection rules; no Windows API (unit tested) |
 | `internal/audio` | Peak meter, mute and volume of the default output device (WASAPI through COM) |
-| `internal/overlay` | Flash frame on every monitor |
+| `internal/overlay` | Flash frame on every monitor; snap zones |
+| `internal/snap` | Snap rules: profiles, zones, zone under the pointer, next screen; no Windows API (unit tested) |
 | `internal/i18n` | User interface texts and language selection |
 | `winres/` | Manifest, icons and version information (go-winres) |
 | `winres/icons-gen` | Icon generator (separate Go module) |
 
-Everything runs on the UI thread. Three window timers drive the work:
+Everything runs on the UI thread. Four window timers drive the work:
 
 | Timer | Interval | Work |
 |---|---|---|
 | Keep awake | 1 s | Updates the elapsed time; simulates a neutral input when needed |
 | Poll | 40 ms | Reads the peak meter, feeds the detector, refreshes the device every 3 s |
 | Blink | 180 ms | Shows or hides the flash frame |
+| Snap | 15 ms | Only during a window move: finds the target zone and shows it |
 
 ## Single instance
 
@@ -132,6 +138,64 @@ windows are created with the per-monitor DPI awareness context (v2), so that the
 are exact on mixed-DPI setups. The frame blinks three times (on and off every 180 ms),
 then the windows are destroyed.
 
+## Snap
+
+Snap is a reduced FancyZones (PowerToys): two zones per screen, side by side, set by
+one ratio. It runs in the Tools process, without a DLL injected in other processes.
+
+### Following the moves (snap.go)
+
+| Mechanism | Use |
+|---|---|
+| `SetWinEventHook(EVENT_SYSTEM_MOVESIZESTART … MOVESIZEEND, WINEVENT_OUTOFCONTEXT)` | Start and end of the move loop of any window. The events come through the message loop of Tools. |
+| `WM_NCHITTEST` (`SendMessageTimeout`, 100 ms) at the start | The pointer is on a resize border (`HTLEFT` to `HTBOTTOMRIGHT`): it is a resize, Snap ignores it. |
+| `WH_MOUSE_LL`, only during a move | A right-button click shows or hides both zones. The click is taken: no window receives it. |
+| Snap timer, 15 ms, only during a move | Pointer position, screen (`MonitorFromPoint`, `GetMonitorInfo`), target zone, zone windows. `GetGUIThreadInfo` (`GUI_INMOVESIZE`) stops the follow-up if the end event is lost. |
+| `WH_KEYBOARD_LL`, always | Win+Left and Win+Right without Shift, Ctrl or Alt, when the foreground window can be snapped. The arrow is taken, the work is posted to the message loop (`WM_APP + 2`). |
+
+A window can be snapped when it is visible, top-level, resizable (`WS_THICKFRAME`) and
+not a tool window. Windows opens the Start menu when the Win key goes up with no other
+key in between. After it takes an arrow, Tools therefore simulates a press of the key
+code `0xFF`, which no keyboard has. Tools ignores injected keys (`LLKHF_INJECTED`).
+
+### Rules (internal/snap)
+
+| Rule | Detail |
+|---|---|
+| Profile | Whole number from 10 to 90: width of the left zone in percent of the work area. |
+| Zones | Left zone: from the left of the work area to `left + width × ratio / 100`. Right zone: the rest. |
+| Zone under the pointer | Without the right button: a band of 2 pixels on the left and right edges of the screen (not of the work area). With the right button: the zone under the pointer. |
+| Win+Left / Win+Right | A window outside the zones goes to the zone of that side. A window already in that zone goes to the opposite zone of the nearest screen in that direction, if any. |
+| Placement | `DwmGetWindowAttribute(DWMWA_EXTENDED_FRAME_BOUNDS)` gives the visible frame. The window rectangle is enlarged by the invisible resize borders, so that the visible frame fills the zone. |
+
+All coordinates are physical pixels: the snap code sets the per-monitor DPI awareness
+context (v2) on the thread while it works. A window that moves to a screen with another
+scale can resize itself (`WM_DPICHANGED`): Tools then places it a second time.
+
+### Profiles and change of profile
+
+Tools keeps the windows that it placed, with their zone and their rectangle. A window
+leaves the list when a move starts on it, when it is closed, or when its rectangle
+changed. When the profile changes, the windows of the list take the new zones;
+minimized windows stay as they are.
+
+The profiles are saved in `HKCU\Software\Tools`: `SnapProfiles` (text, for example
+`50, 60, 70`) and `SnapRatio` (DWORD, current profile).
+
+### Windows snap
+
+At start, Tools reads `SPI_GETDOCKMOVING`. If the drag-to-edge snap of Windows is on,
+Tools turns it off with `SPI_SETDOCKMOVING` and `SPIF_SENDCHANGE`, without
+`SPIF_UPDATEINIFILE`: the user setting stays in the registry and comes back at the next
+sign-in, even after an abnormal stop. Tools turns it on again at **Quit** and at
+sign-out.
+
+### Zones (internal/overlay)
+
+Two windows, with the same styles as the flash frame (topmost, click-through, no
+activation), filled with blue RGB(0, 120, 215). The target zone has the opacity 110 of
+255, the other zone 40 (shown only after a right-button click).
+
 ## Notification icon (tray.go)
 
 `Shell_NotifyIconW` adds the icon with a callback message. The icon and the tooltip are
@@ -193,6 +257,7 @@ stamp. To keep the file small, the same error message is written at most once a 
 |---|---|
 | `internal/keeper` | Start, stop, elapsed time, nudge rule, error handling (fake requester and presence) |
 | `internal/flashalert` | Detection rules on replayed samples |
+| `internal/snap` | Profile list, zones, zone under the pointer, placement with invisible borders, next screen |
 | `internal/i18n` | Language selection; no empty text |
 | `internal/power` | A real power request can be created, set and cleared |
 | `internal/activity` | The zero-pixel input resets the real idle counter (skipped if you type during the test) |
@@ -209,3 +274,6 @@ Manual checks:
   presence status.
 - FlashAlert: mute the sound, play a system sound, check the flash and the `flash sound`
   line in `tools.log`.
+- Snap: drag a window to each screen edge; drag it and click the right button; press
+  Win+Left and Win+Right several times; change the profile and check that the placed
+  windows follow. After **Quit**, Windows snaps again when you drag a window to an edge.
