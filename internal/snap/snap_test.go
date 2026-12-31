@@ -40,22 +40,31 @@ func TestZonesSplitTheWorkArea(t *testing.T) {
 }
 
 func TestAt(t *testing.T) {
-	screen := Rect{0, 0, 1920, 1080}
-	work := Rect{0, 0, 1920, 1040}
+	bottom := Rect{0, 0, 1920, 1040} // work area, by taskbar position
+	left := Rect{60, 0, 1920, 1080}
+	right := Rect{0, 0, 1860, 1080}
 	cases := []struct {
 		name string
+		work Rect
 		x    int32
 		all  bool
 		want Side
 	}{
-		{"left edge", 0, false, Left},
-		{"right edge", 1919, false, Right},
-		{"middle without the secondary button", 500, false, None},
-		{"left zone with the secondary button", 1000, true, Left},
-		{"right zone with the secondary button", 1152, true, Right},
+		{"left edge", bottom, 0, false, Left},
+		{"right edge", bottom, 1919, false, Right},
+		{"middle without the secondary button", bottom, 500, false, None},
+		{"left zone with the secondary button", bottom, 1000, true, Left},
+		{"right zone with the secondary button", bottom, 1152, true, Right},
+		{"on a left taskbar", left, 30, false, Left},
+		{"last pixel of the band next to a left taskbar", left, 61, false, Left},
+		{"after the band next to a left taskbar", left, 62, false, None},
+		{"right edge with a left taskbar", left, 1919, false, Right},
+		{"on a right taskbar", right, 1890, false, Right},
+		{"first pixel of the band next to a right taskbar", right, 1858, false, Right},
+		{"before the band next to a right taskbar", right, 1857, false, None},
 	}
 	for _, c := range cases {
-		if got := At(screen, work, 60, c.x, c.all, 2); got != c.want {
+		if got := At(c.work, 60, c.x, c.all, 2); got != c.want {
 			t.Errorf("%s: At(x=%d) = %v, want %v", c.name, c.x, got, c.want)
 		}
 	}

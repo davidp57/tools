@@ -164,7 +164,7 @@ code `0xFF`, which no keyboard has. Tools ignores injected keys (`LLKHF_INJECTED
 |---|---|
 | Profile | Whole number from 10 to 90: width of the left zone in percent of the work area. |
 | Zones | Left zone: from the left of the work area to `left + width × ratio / 100`. Right zone: the rest. |
-| Zone under the pointer | Without the right button: a band of 2 pixels on the left and right edges of the screen (not of the work area). With the right button: the zone under the pointer. |
+| Zone under the pointer | Without the right button: a band of 2 pixels on the left and right edges of the work area, plus the taskbar when it is on that side of the screen. With the right button: the zone under the pointer. |
 | Win+Left / Win+Right | A window outside the zones goes to the zone of that side. A window already in that zone goes to the opposite zone of the nearest screen in that direction, if any. |
 | Placement | `DwmGetWindowAttribute(DWMWA_EXTENDED_FRAME_BOUNDS)` gives the visible frame. The window rectangle is enlarged by the invisible resize borders, so that the visible frame fills the zone. |
 

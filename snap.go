@@ -103,7 +103,7 @@ const (
 	perMonitorAwareV2        = ^uintptr(3) // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 (-4)
 
 	snapInterval = 15 * time.Millisecond
-	// edgePixels is the width of the band, on each side of a screen, that
+	// edgePixels is the width of the band, on each side of a work area, that
 	// selects a zone without the secondary button.
 	edgePixels = 2
 
@@ -413,8 +413,8 @@ func (a *app) updateTarget() {
 	pGetCursorPos.Call(uintptr(unsafe.Pointer(&pt)))
 	// MonitorFromPoint takes the POINT by value, in one register.
 	mon, _, _ := pMonitorFromPoint.Call(uintptr(uint32(pt.X))|uintptr(uint32(pt.Y))<<32, monitorDefaultToNearest)
-	screen, work := monitorRects(mon)
-	side := snap.At(screen, work, a.sn.ratio, pt.X, a.sn.all, edgePixels)
+	_, work := monitorRects(mon)
+	side := snap.At(work, a.sn.ratio, pt.X, a.sn.all, edgePixels)
 	a.sn.target, a.sn.targetMon = side, mon
 	if a.sn.zones == nil {
 		return
