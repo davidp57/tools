@@ -6,6 +6,8 @@ import (
 
 	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
+
+	"github.com/davidp57/tools/internal/snap"
 )
 
 var (
@@ -38,6 +40,7 @@ const (
 
 	mfString    = 0x0
 	mfChecked   = 0x8
+	mfPopup     = 0x10
 	mfSeparator = 0x800
 
 	tpmRightButton = 0x2
@@ -113,8 +116,16 @@ func (a *app) trayState() (string, string) {
 	case a.det.Paused:
 		flash, flashBit = a.t.StatePaused, "0"
 	}
-	tip := "Tools\n" + fmt.Sprintf(a.t.TrayLine, a.t.KeepAwake, keep) + "\n" + fmt.Sprintf(a.t.TrayLine, "FlashAlert", flash)
+	tip := "Tools\n" + fmt.Sprintf(a.t.TrayLine, a.t.KeepAwake, keep) + "\n" + fmt.Sprintf(a.t.TrayLine, "FlashAlert", flash) +
+		"\n" + fmt.Sprintf(a.t.TrayLine, "Snap", a.snapTip())
 	return tip, "TRAY_" + theme + keepBit + flashBit
+}
+
+func (a *app) snapTip() string {
+	if !a.sn.ok {
+		return a.t.StateUnavailable
+	}
+	return snap.Label(a.sn.ratio)
 }
 
 func (a *app) notify(hwnd uintptr, message uintptr, tip string, icon string) bool {
@@ -185,6 +196,19 @@ func (a *app) showMenu(hwnd uintptr) {
 	item(idFlashPause, a.t.PauseFlashAlert, a.det.Paused)
 	item(idFlashAlways, a.t.FlashAlways, a.det.Always)
 	item(idFlashTest, a.t.TestFlash, false)
+	if a.sn.ok {
+		if sub, _, _ := pCreatePopupMenu.Call(); sub != 0 {
+			for i, p := range a.sn.profiles {
+				flags := uintptr(mfString)
+				if p == a.sn.ratio {
+					flags |= mfChecked
+				}
+				pAppendMenuW.Call(sub, flags, uintptr(idSnapMenu+i), ptr(snap.Label(p)))
+			}
+			// The submenu belongs to the menu, which destroys it.
+			pAppendMenuW.Call(menu, mfPopup, sub, ptr(fmt.Sprintf(a.t.TrayLine, "Snap", snap.Label(a.sn.ratio))))
+		}
+	}
 	separator()
 	item(idQuit, a.t.Quit, false)
 	pSetMenuDefaultItem.Call(menu, idOpen, 0)

@@ -28,6 +28,15 @@ type Text struct {
 	Pause            string
 	Resume           string
 
+	SnapOn          string // %s: profile, for example "60 / 40"
+	SnapUnavailable string
+	SnapInfo        string
+	SnapInfoFail    string // %s: log file name
+	RatioCue        string
+	Add             string
+	Remove          string
+	RatioInvalid    string
+
 	// Notification icon: tooltip and menu.
 	TrayLine         string // %s: label, %s: state
 	StateOn          string
@@ -65,6 +74,15 @@ var english = Text{
 	Pause:            "Pause",
 	Resume:           "Resume",
 
+	SnapOn:          "Snap %s",
+	SnapUnavailable: "Snap unavailable",
+	SnapInfo:        "Drag a window to the left or right edge of the screen, or click the right button while you drag it. Win+Left and Win+Right also work.",
+	SnapInfoFail:    "Windows refused the window events: see %s next to tools.exe.",
+	RatioCue:        "left %",
+	Add:             "Add",
+	Remove:          "Remove the profile",
+	RatioInvalid:    "Ratio: whole number from 10 to 90 (width of the left zone, in percent).",
+
 	TrayLine:         "%s: %s",
 	StateOn:          "on",
 	StateOff:         "off",
@@ -100,6 +118,15 @@ var french = Text{
 	TestFlash:        "Tester le flash",
 	Pause:            "Pause",
 	Resume:           "Reprendre",
+
+	SnapOn:          "Snap %s",
+	SnapUnavailable: "Snap indisponible",
+	SnapInfo:        "Amenez une fenêtre au bord gauche ou droit de l'écran, ou cliquez du bouton droit pendant le déplacement. Win+Gauche et Win+Droite aussi.",
+	SnapInfoFail:    "Windows a refusé le suivi des fenêtres : voir %s à côté de tools.exe.",
+	RatioCue:        "% à gauche",
+	Add:             "Ajouter",
+	Remove:          "Supprimer le profil",
+	RatioInvalid:    "Ratio : nombre entier de 10 à 90 (largeur de la zone gauche, en pourcentage).",
 
 	TrayLine:         "%s : %s",
 	StateOn:          "actif",
